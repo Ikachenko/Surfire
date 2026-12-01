@@ -24,6 +24,12 @@
 <p align="center">Co-Written with</p>
 <p align="center">My Peers • My Project Supervisor • and ChatGPT 😭</p>
 <br>
+<img width="1903" height="958" alt="image" src="https://github.com/user-attachments/assets/9d1d54ae-0f9b-439b-b0fd-3b72f8336f0f" />
+<br>
+
+
+##
+<h2>Overview</h2>
 <p align="justify">
   &emsp;&emsp;Over the course of 2026, Indonesia has seen one of the biggest forest fire incidents across the country in its history. 
   The fight against these fires have been limited by accessibility of authorities to supervise the vast indonesian forests and their ability to instantly respond to fire threats.
