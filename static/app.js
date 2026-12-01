@@ -44,6 +44,179 @@ function confidence(value) {
     return `${(value * 100).toFixed(1)}%`;
 }
 
+// --------------------------------------------------
+// OPERATOR POPUPS
+// --------------------------------------------------
+
+const shownRiskPopups = new Set();
+const shownFollowupPopups = new Set();
+
+let activePopupIncident = null;
+
+function createPopupContainer() {
+    if (document.getElementById("operator-popup")) return;
+
+    const style = document.createElement("style");
+
+    style.textContent = `
+        .operator-popup-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+
+        .operator-popup {
+            width: 100%;
+            max-width: 460px;
+            background: var(--card, #1c1c1c);
+            border: 1px solid var(--border, #444);
+            border-radius: 12px;
+            padding: 26px;
+            color: var(--text, white);
+        }
+
+        .operator-popup h2 {
+            margin-top: 0;
+        }
+
+        .operator-popup p {
+            line-height: 1.6;
+            color: var(--muted, #aaa);
+        }
+
+        .operator-popup-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .operator-popup button {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .popup-confirm {
+            background: #b83b35;
+            color: white;
+        }
+
+        .popup-secondary {
+            background: #444;
+            color: white;
+        }
+
+        .operator-popup button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .operator-popup {
+            width: 100%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: var(--card, #1c1c1c);
+            border: 1px solid var(--border, #444);
+            border-radius: 12px;
+            padding: 26px;
+            color: var(--text, white);
+        }
+
+        .popup-camera {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 18px 0;
+        }
+
+        .popup-camera img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    `;
+
+    document.head.appendChild(style);
+
+    const overlay = document.createElement("div");
+    overlay.id = "operator-popup";
+    overlay.className = "operator-popup-overlay";
+    overlay.style.display = "none";
+
+    document.body.appendChild(overlay);
+}
+
+function showOperatorPopup(title, message, buttons, showCamera = false) {
+    createPopupContainer();
+
+    const overlay = document.getElementById("operator-popup");
+
+    overlay.innerHTML = `
+        <div class="operator-popup">
+            <h2>${escapeHTML(title)}</h2>
+            <p>${escapeHTML(message)}</p>
+
+            ${showCamera ? `
+                <div class="popup-camera">
+                    <img
+                        src="/video_feed"
+                        alt="Live Node 01 camera feed"
+                    >
+                </div>
+                <p>LIVE CAMERA · NODE 01</p>
+            ` : ""}
+
+            <div class="operator-popup-actions">
+                ${buttons.map((button, index) => `
+                    <button
+                        class="${button.primary ? "popup-confirm" : "popup-secondary"}"
+                        data-popup-action="${index}"
+                    >
+                        ${escapeHTML(button.label)}
+                    </button>
+                `).join("")}
+            </div>
+        </div>
+    `;
+
+    overlay.style.display = "flex";
+
+    overlay.querySelectorAll("[data-popup-action]").forEach(button => {
+        button.addEventListener("click", async () => {
+            const index = Number(button.dataset.popupAction);
+            const action = buttons[index];
+
+            if (action.onClick) {
+                await action.onClick(button);
+            }
+        });
+    });
+}
+
+function closeOperatorPopup() {
+    const overlay = document.getElementById("operator-popup");
+
+    if (overlay) {
+        overlay.style.display = "none";
+        overlay.innerHTML = "";
+    }
+
+    activePopupIncident = null;
+}
+
 
 // --------------------------------------------------
 // NAVIGATION
@@ -125,14 +298,16 @@ function renderNodes(nodes) {
         let detectionClass = "detection-standby";
 
         if (hasDetection) {
-            if (node.detection_class === "fire") {
-                detectionLabel = "POTENTIAL FIRE";
+            if (node.detection_class === "fire-smoke") {
+                detectionLabel = "POTENTIAL";
+                detectionDetail = "Smoke classification";
+                detectionClass = "detection-smoke";
+
+            } else if (node.detection_class === "fire") {
+                detectionLabel = "RISK";
                 detectionDetail = "Fire classification";
                 detectionClass = "detection-fire";
-            } else if (node.detection_class === "fire-smoke") {
-                detectionLabel = "POTENTIAL SMOKE";
-                detectionDetail = "Fire/smoke classification";
-                detectionClass = "detection-smoke";
+
             } else {
                 detectionLabel = "WARNING";
                 detectionDetail = "Unclassified detection";
@@ -307,7 +482,17 @@ function renderIncidents(incidents) {
     }
 
     container.innerHTML = incidents.map(incident => {
-        const active = incident.status === "active";
+        const status = (incident.status || "unknown").toLowerCase();
+
+        const statusLabels = {
+            potential: "POTENTIAL",
+            risk: "RISK",
+            confirmed: "CONFIRMED",
+            resolved: "RESOLVED",
+            false_alarm: "FALSE ALARM"
+        };
+
+        const label = statusLabels[status] || status.toUpperCase();
 
         return `
             <tr>
@@ -317,21 +502,169 @@ function renderIncidents(incidents) {
                 <td>${escapeHTML(incident.detection_class || "Unknown")}</td>
                 <td>${confidence(incident.confidence)}</td>
                 <td>${incident.gas_raw ?? "—"}</td>
-
                 <td>
-                    ${active
-                        ? `<button class="resolve-button"
-                             data-resolve="${incident.id}">
-                             Mark resolved
-                           </button>`
-                        : `<span class="table-status planned">RESOLVED</span>`
-                    }
+                    <span class="table-status ${status === "resolved" ? "planned" : ""}">
+                        ${escapeHTML(label)}
+                    </span>
                 </td>
             </tr>
         `;
     }).join("");
 }
 
+// --------------------------------------------------
+// INCIDENT WORKFLOW
+// --------------------------------------------------
+
+function handleIncidentPopups(incidents) {
+    for (const incident of incidents) {
+        const id = String(incident.id);
+        const status = (incident.status || "").toLowerCase();
+
+        // A fire classification requires operator verification.
+        if (
+            status === "risk" &&
+            !shownRiskPopups.has(id) &&
+            activePopupIncident === null
+        ) {
+            shownRiskPopups.add(id);
+            activePopupIncident = id;
+
+            showOperatorPopup(
+                "FIRE RISK DETECTED",
+                `Node ${incident.node_name} has detected a possible fire. Please verify the situation before confirming this incident.`,
+                [
+                    {
+                        label: "Confirm fire",
+                        primary: true,
+                        onClick: button => confirmIncident(incident.id, button)
+                    },
+                    {
+                        label: "False alarm",
+                        primary: false,
+                        onClick: button => markFalseAlarm(incident.id, button)
+                    }
+                ],
+                true
+            );
+
+            return;
+        }
+
+        // Confirmed incidents require an operator resolution decision.
+        if (
+            status === "confirmed" &&
+            !shownFollowupPopups.has(id) &&
+            activePopupIncident === null
+        ) {
+            shownFollowupPopups.add(id);
+            activePopupIncident = id;
+
+            showOperatorPopup(
+                "INCIDENT FOLLOW-UP",
+                `Has the incident at ${incident.node_name} been resolved?`,
+                [
+                    {
+                        label: "Yes, resolved",
+                        primary: true,
+                        onClick: button => resolveIncident(incident.id, button)
+                    },
+                    {
+                        label: "No, still ongoing",
+                        onClick: () => {
+                            closeOperatorPopup();
+
+                            showOperatorPopup(
+                                "INCIDENT STILL ONGOING",
+                                "Keep the incident open. Contact the appropriate emergency services if assistance is needed.",
+                                [
+                                    {
+                                        label: "Understood",
+                                        onClick: () => closeOperatorPopup()
+                                    }
+                                ]
+                            );
+                        }
+                    }
+                ]
+            );
+
+            return;
+        }
+    }
+}
+
+async function confirmIncident(incidentId, button) {
+    button.disabled = true;
+    button.textContent = "Confirming...";
+
+    try {
+        const response = await fetch(
+            `${API}/incidents/${incidentId}/confirm`,
+            { method: "POST" }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not confirm incident");
+        }
+
+        closeOperatorPopup();
+        await loadDashboard();
+
+    } catch (error) {
+        console.error(error);
+        button.disabled = false;
+        button.textContent = "Retry";
+    }
+}
+
+async function markFalseAlarm(incidentId, button) {
+    button.disabled = true;
+    button.textContent = "Updating...";
+
+    try {
+        const response = await fetch(
+            `${API}/incidents/${incidentId}/false-alarm`,
+            { method: "POST" }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not mark incident as false alarm");
+        }
+
+        closeOperatorPopup();
+        await loadDashboard();
+
+    } catch (error) {
+        console.error(error);
+        button.disabled = false;
+        button.textContent = "Retry";
+    }
+}
+
+async function resolveIncident(incidentId, button) {
+    button.disabled = true;
+    button.textContent = "Updating...";
+
+    try {
+        const response = await fetch(
+            `${API}/incidents/${incidentId}/resolve`,
+            { method: "POST" }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not resolve incident");
+        }
+
+        closeOperatorPopup();
+        await loadDashboard();
+
+    } catch (error) {
+        console.error(error);
+        button.disabled = false;
+        button.textContent = "Retry";
+    }
+}
 
 // --------------------------------------------------
 // SYSTEM LOGS
@@ -423,6 +756,8 @@ async function loadDashboard() {
         renderNetwork(data.nodes);
         renderIncidents(data.incidents);
         renderLogs(data.logs);
+
+        handleIncidentPopups(data.incidents);
 
         document.getElementById("server-status").textContent =
             "SERVER ONLINE";
