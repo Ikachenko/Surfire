@@ -34,3 +34,6 @@
    mixing water with decyl glucoside to maximise absorption in peatland grounds. Surfire is a proof-of-concept prototype project, created as our response to the forest fire issues in Indonesia, and as a submission 
    to our school's internal science innovation event. 
  </p>
+
+##
+<h2>Contents</h2>
