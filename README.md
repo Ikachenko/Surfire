@@ -31,7 +31,7 @@
 ##
 <h2>Overview</h2>
 <p align="justify">
-  &emsp;&emsp;Over the course of 2026, Indonesia has seen one of the biggest forest fire incidents across the country in its history. 
+  &emsp;&emsp;Over the course of 2026, Indonesia has seen some of the biggest forest fire incidents across the country in its history. 
   The fight against these fires have been limited by accessibility of authorities to supervise the vast indonesian forests and their ability to instantly respond to fire threats.
   Another glaring issue is the fact that most Indonesian forest fires happen in peatland forests, where fire can spread underground despite not showing many signs on the surface.
   We created Surfire in an attempt to tackle these issues. Surfire is a modular node system, each node is armed with a camera, an MQ-2 Gas Sensor, and an R385 Diaphragm Pump all controlled under an ESP-32.
@@ -41,5 +41,31 @@
    to our school's internal science innovation event. 
  </p>
 
-##
 <h2>Contents</h2>
+<ul>
+  <li>System workflow</li>
+  <li>How it works</li>
+    <ul>
+      <li>Node system</li>
+      <li>IP Camera</li>
+      <li>Server</li>
+      <li>Dashboard</li>
+      <li>YOLOv8 Computer Vision</li>
+    </ul>
+  <li>The research behind it</li>
+    <ul>
+      <li>Indonesian forest fires</li>
+      <li>Why the surfactant based fire suppressant</li>
+      <li>Our technical paper</li>
+    </ul>
+  <li>Demonstration</li>
+  <li>Future plans</li>
+  <li>Credits</li>
+  <li>Disclaimer</li>
+  <li>License</li>
+</ul>
+
+<h2>System workflow</h2>
+
+<img width="1452" height="810" alt="Screenshot 2026-11-19 145455" src="https://github.com/user-attachments/assets/d69f2877-31c7-4220-a76d-f308b2732563" />
+
