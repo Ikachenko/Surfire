@@ -19,3 +19,6 @@ runs/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Model Weights
+models/model.pt
