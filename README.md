@@ -1,5 +1,5 @@
 <h1 align="center">Surfire</h1>
-<h3 align="center"> An ESP-32 based forest fire prevention node system, with a server hosted YOLOv8 computer vision based detection and R385 powered surfactant based fire suppression </h3>
+<h3 align="center"> An ESP-32 based forest fire prevention node system, with a server hosted YOLOv8 computer vision based detection and R385 powered surfactant based fire suppression. </h3>
 <br>
 <p align="center">Software Stack</p>
 <div align="center"> 
@@ -43,7 +43,7 @@
 
 <h2>Contents</h2>
 <ul>
-  <li>System workflow</li>
+  <li>System pipeline</li>
   <li>How it works</li>
     <ul>
       <li>Node system</li>
@@ -52,20 +52,36 @@
       <li>Dashboard</li>
       <li>YOLOv8 Computer Vision</li>
     </ul>
-  <li>The research behind it</li>
+  <li>Research & Background</li>
     <ul>
       <li>Indonesian forest fires</li>
-      <li>Why the surfactant based fire suppressant</li>
-      <li>Our technical paper</li>
+      <li>Surfactant-based fire suppressant</li>
+      <li>Technical paper</li>
     </ul>
   <li>Demonstration</li>
   <li>Future plans</li>
-  <li>Credits</li>
+  <li>Third-party dependencies & attribution</li>
+  <li>Contributions</li>
   <li>Disclaimer</li>
   <li>License</li>
 </ul>
 
-<h2>System workflow</h2>
+<h2>System pipeline</h2>
 
-<img width="1452" height="810" alt="Screenshot 2026-11-19 145455" src="https://github.com/user-attachments/assets/d69f2877-31c7-4220-a76d-f308b2732563" />
+<img width="1332" height="660" alt="SurfireNodeSystem drawio" src="https://github.com/user-attachments/assets/18e1b865-5575-479f-a255-2c4b5a7e5d5e" />
+<br>
+<p align="justify">
+  *The diagram above visualises the workflow of data around the Surfire system. The diagram shows the server in connection to one single Surfire node. Future plans are set for multi-node support. 
+</p>
+
+<h2>How it works</h2>
+
+<h3>Node system</h3>
+<p align="justify">
+  For the sake of our demonstration, a single Surfire node consists of two separate endpoints: the ESP-32 node, and a phone with IP Webcam. The ESP-32 node is responsible for gas detection and pump control, whilst the phone focuses purely on delivering live video feed for the YOLO model and dashboard.
+</p>
+
+<br>
+<h3>ESP-32 Node</h3>
+<img width="1276" height="908" alt="circuit (1)" src="https://github.com/user-attachments/assets/ddc3ec42-eecc-4a56-8400-125651c1dec3" />
 
